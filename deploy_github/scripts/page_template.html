@@ -1,0 +1,2778 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <script>try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (_) {}</script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>IDTRU-DL | Diagnóstico do Acre</title>
+  <style>
+    :root {
+      --ink: #f1f7f3;
+      --muted: #b6ccbe;
+      --green: #7ce0a5;
+      --green2: #62d491;
+      --surface: rgba(11, 34, 25, 0.96);
+      --surface-solid: #0b2219;
+      --surface-head: #113225;
+      --white: #0b2219;
+      --red: #ff9e85;
+      --amber: #f2da9f;
+      --accent-top: #4ca373;
+      --line: rgba(182, 224, 195, 0.18);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: #143328;
+      color: var(--ink);
+      font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-variant-numeric: tabular-nums;
+      overflow-x: clip;
+    }
+
+    /* Background Slideshow */
+    .bg-slideshow {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background: #143328;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .bg-slideshow::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 25, 19, 0.50);
+      z-index: 1;
+    }
+
+    .bg-slide {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      opacity: 0;
+      transition: opacity 1.6s ease-in-out;
+      will-change: opacity;
+    }
+
+    .bg-slide.is-active {
+      opacity: 1;
+    }
+
+    .wrap {
+      width: min(1150px, calc(100% - 40px));
+      margin: 0 auto;
+    }
+
+    /* Hero seamlessly over live background */
+    .hero {
+      position: relative;
+      color: #ffffff;
+      padding: 46px 0 42px;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.5);
+    }
+
+    .hero h1 {
+      font-size: clamp(2.1rem, 4.6vw, 3.5rem);
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      font-weight: 700;
+      max-width: 820px;
+      margin: 0 0 16px;
+    }
+
+    .hero p {
+      color: #eef6f0;
+      max-width: 760px;
+      font-size: 1.08rem;
+      margin: 0;
+    }
+
+    .hero-photo-note {
+      margin-top: 22px;
+      font-size: 12px;
+      color: rgba(240, 248, 243, 0.92);
+      transition: opacity 0.4s ease;
+    }
+
+    /* Transparent body over seamless background */
+    .page-body {
+      position: relative;
+      padding-bottom: 24px;
+    }
+
+    /* Unified Editorial Summary Strip */
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0;
+      margin-top: 8px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-top: 2px solid var(--accent-top);
+      border-radius: 3px;
+    }
+
+    .card, .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-top: 2px solid var(--accent-top);
+      border-radius: 3px;
+    }
+
+    .summary .card {
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      padding: 20px 24px;
+    }
+
+    .summary .card + .card {
+      border-left: 1px solid rgba(182, 224, 195, 0.14);
+    }
+
+    .card .label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .card strong {
+      display: block;
+      font-size: 1.85rem;
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      margin: 6px 0 5px;
+    }
+
+    .card p {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .card.warn strong {
+      color: var(--red);
+    }
+
+    /* Editorial Navigation Tabs */
+    .view-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(max-content, 1fr));
+      gap: 0;
+      margin-top: 20px;
+      padding: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .view-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .view-tabs button {
+      position: relative;
+      z-index: 1;
+      white-space: nowrap;
+      text-align: center;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      padding: 13px 16px 13px;
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 600;
+      transition: background-color 0.22s ease, color 0.22s ease;
+    }
+
+    .view-tabs button + button {
+      border-left: 1px solid rgba(182, 224, 195, 0.14);
+    }
+
+    .view-tabs button:hover {
+      background: rgba(42, 118, 86, 0.18);
+      color: var(--ink);
+    }
+
+    .view-tabs button[aria-pressed="true"] {
+      background: rgba(42, 118, 86, 0.22);
+      color: #ffffff;
+    }
+
+    .tab-indicator {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 2px;
+      width: 0;
+      background: var(--green);
+      pointer-events: none;
+      z-index: 2;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), width 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, width;
+    }
+
+    .tab-indicator.no-anim {
+      transition: none;
+    }
+
+    .tab-panels {
+      position: relative;
+      transition: height 0.30s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .tab-panel {
+      transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+
+    .tab-panel.is-preparing {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+
+    .tab-panel.is-active {
+      position: relative;
+      z-index: 2;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .tab-panel.is-leaving {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .tab-panel.is-leaving.is-leaving-fade {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+
+    /* Typewriter effect without layout shift */
+    [data-tw].is-typing {
+      display: grid;
+    }
+
+    [data-tw].is-typing > .tw-ghost {
+      grid-area: 1 / 1;
+      visibility: hidden;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    [data-tw].is-typing > .tw-live {
+      grid-area: 1 / 1;
+    }
+
+    .tw-caret {
+      display: inline-block;
+      width: 2px;
+      height: 0.92em;
+      margin-left: 2px;
+      vertical-align: -0.08em;
+      background: var(--green);
+      animation: twBlink 0.7s step-end infinite;
+    }
+
+    @keyframes twBlink {
+      50% {
+        opacity: 0;
+      }
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid rgba(182, 224, 195, 0.24);
+      background: var(--surface);
+      border-radius: 3px;
+      color: #e6f2ea;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    }
+
+    button:hover {
+      background: #174432;
+    }
+
+    button[aria-pressed="true"] {
+      background: #1d5c42;
+      color: #ffffff;
+      border-color: #6ad798;
+    }
+
+    button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible {
+      outline: 3px solid #e49d35;
+      outline-offset: 2px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    section {
+      padding-top: 52px;
+    }
+
+    .section-kicker {
+      color: #c2ebd0;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      font-weight: 800;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    .section-title {
+      font-size: clamp(1.5rem, 2.8vw, 2.05rem);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      font-weight: 700;
+      margin: 0 0 8px;
+      color: #ffffff;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    .intro {
+      color: #edf5ef;
+      max-width: 800px;
+      margin: 0 0 22px;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Priorities + Strengths balanced editorial panels */
+    .priorities {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .priority {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-top: 2px solid #e07a5f;
+      border-left: 3px solid #e07a5f;
+      border-radius: 3px;
+      padding: 24px;
+    }
+
+    .priority h3 {
+      font-size: 1.18rem;
+      margin: 0 0 6px;
+      color: #ffffff;
+    }
+
+    .priority .metric {
+      font-size: 13.5px;
+      color: var(--red);
+      font-weight: 700;
+    }
+
+    .priority p {
+      font-size: 14.5px;
+      margin: 12px 0 0;
+      color: #d6e6dc;
+    }
+
+    .leaders-panel {
+      padding: 24px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-top: 2px solid var(--accent-top);
+      border-radius: 3px;
+    }
+
+    .leaders-panel h3 {
+      font-size: 1.18rem;
+      margin: 0 0 14px;
+      color: var(--ink);
+    }
+
+    .leaders-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 10px;
+    }
+
+    .leaders-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      padding-top: 9px;
+      border-top: 1px solid rgba(182, 224, 195, 0.14);
+      font-size: 14px;
+    }
+
+    .leaders-list li:first-child {
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    .leaders-list b {
+      color: var(--ink);
+    }
+
+    .leaders-list span {
+      color: var(--green);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* Dumbbell Chart */
+    .chart-panel {
+      padding: 24px;
+      margin: 16px 0 0;
+    }
+
+    .chart-panel h3 {
+      margin: 0 0 4px;
+      font-size: 1.2rem;
+    }
+
+    .chart-panel > p {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .dumbbell-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .dumbbell-legend {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .dumbbell-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lg-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .lg-diamond {
+      width: 9px;
+      height: 9px;
+      transform: rotate(45deg);
+      display: inline-block;
+      border: 2px solid #d4e6da;
+      background: #0b2219;
+    }
+
+    .lg-tick {
+      width: 2.5px;
+      height: 12px;
+      background: #b7e6c5;
+      opacity: 0.7;
+      display: inline-block;
+    }
+
+    .dumbbell-scroll {
+      overflow-x: auto;
+    }
+
+    .dumbbell-scroll svg {
+      display: block;
+      min-width: 680px;
+      width: 100%;
+      height: auto;
+    }
+
+    .db-row {
+      cursor: pointer;
+      outline: none;
+    }
+
+    .db-row-bg {
+      fill: transparent;
+      transition: fill 0.14s ease;
+    }
+
+    .db-row:hover .db-row-bg,
+    .db-row:focus .db-row-bg {
+      fill: rgba(42, 118, 86, 0.28);
+    }
+
+    /* Tables & Controls */
+    .rank-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .rank-head .intro {
+      margin-bottom: 0;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .table-wrap {
+      overflow: auto;
+    }
+
+    .panel {
+      overflow: hidden;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      min-width: 780px;
+      text-align: left;
+    }
+
+    thead {
+      background: var(--surface-head);
+    }
+
+    th {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.055em;
+      color: #c5dfd0;
+      padding: 14px 16px;
+    }
+
+    td {
+      border-top: 1px solid rgba(182, 224, 195, 0.14);
+      padding: 15px 16px;
+      font-size: 14px;
+      vertical-align: top;
+    }
+
+    td:first-child {
+      font-weight: 700;
+    }
+
+    td small {
+      display: block;
+      font-weight: 400;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    td small.action {
+      margin-top: 8px;
+      max-width: 380px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: #d4e6da;
+    }
+
+    td small.action b {
+      color: var(--green);
+    }
+
+    td small.formula-explanation, td small.formula-example {
+      margin-top: 8px;
+      max-width: 350px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #d4e6da;
+    }
+
+    td small.formula-example b {
+      color: var(--green);
+    }
+
+    .place {
+      font-size: 1.05rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .bad {
+      color: var(--red);
+    }
+
+    .diff-pos {
+      color: var(--green2);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .diff-neg {
+      color: var(--red);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .status::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 1px;
+      background: currentColor;
+      flex: none;
+    }
+
+    .status.bad {
+      color: #ffb8a4;
+    }
+
+    .status.good {
+      color: #8ee5b0;
+    }
+
+    .table-note {
+      color: #edf5ef;
+      font-size: 13px;
+      margin: 12px 2px 0;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
+    }
+
+    .panel .table-note {
+      color: var(--muted);
+      text-shadow: none;
+    }
+
+    .hide {
+      display: none;
+    }
+
+    /* Explain & Notice */
+    .explain {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .explain .panel {
+      padding: 25px;
+    }
+
+    .explain h3 {
+      margin: 0 0 10px;
+      font-size: 1.1rem;
+    }
+
+    .explain p {
+      margin: 0;
+      color: #cde0d4;
+      font-size: 14px;
+    }
+
+    .explain p + p {
+      margin-top: 10px;
+    }
+
+    .notice {
+      padding: 22px 24px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-left: 3px solid #d4a84f;
+      border-radius: 3px;
+      color: #e4ede6;
+    }
+
+    .notice h3 {
+      margin: 0 0 7px;
+    }
+
+    .notice p {
+      margin: 0;
+      font-size: 14px;
+    }
+
+    .notice p + p {
+      margin-top: 10px;
+    }
+
+    /* States View */
+    .bump-panel {
+      padding: 24px;
+      margin: 20px 0;
+    }
+
+    .bump-panel h3 {
+      margin: 0 0 4px;
+      font-size: 1.2rem;
+    }
+
+    .bump-panel > p {
+      font-size: 14px;
+      color: var(--muted);
+      margin: 0 0 14px;
+    }
+
+    .preset-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .state-picker {
+      margin: 8px 0 14px;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      background: rgba(8, 25, 18, 0.72);
+    }
+
+    .state-picker summary {
+      padding: 11px 14px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--green);
+    }
+
+    .state-picker-body {
+      padding: 0 14px 14px;
+    }
+
+    .state-checks {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+      gap: 7px;
+    }
+
+    .state-checks label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px;
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .state-checks label:hover {
+      background: rgba(42, 118, 86, 0.3);
+    }
+
+    .state-checks input {
+      accent-color: #62d491;
+    }
+
+    .state-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      flex: none;
+    }
+
+    .selected-legend {
+      display: flex;
+      align-items: center;
+      gap: 7px 14px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .selected-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .bump-scroll {
+      overflow-x: auto;
+    }
+
+    .bump-scroll svg {
+      display: block;
+      min-width: 940px;
+      width: 100%;
+      height: auto;
+    }
+
+    .bump-grid {
+      stroke: rgba(182, 224, 195, 0.11);
+      stroke-width: 1;
+    }
+
+    .bump-col-rail {
+      fill: rgba(182, 224, 195, 0.042);
+      stroke: rgba(182, 224, 195, 0.11);
+      stroke-width: 1;
+    }
+
+    .bump-col-fill {
+      fill: rgba(98, 212, 145, 0.13);
+    }
+
+    .bump-col-fill.is-warn {
+      fill: rgba(255, 142, 114, 0.16);
+    }
+
+    .bump-col-cap {
+      stroke: rgba(124, 224, 165, 0.42);
+      stroke-width: 1.8;
+    }
+
+    .bump-col-cap.is-warn {
+      stroke: rgba(255, 142, 114, 0.55);
+    }
+
+    .bump-col-mean {
+      stroke: rgba(242, 218, 159, 0.48);
+      stroke-width: 1.3;
+      stroke-dasharray: 3 3;
+    }
+
+    .bump-col-rank {
+      fill: #8ec9a4;
+      font: 700 10.5px system-ui, sans-serif;
+    }
+
+    .bump-col-rank.is-warn {
+      fill: #ff9e85;
+    }
+
+    .bump-phase-bar {
+      stroke: rgba(182, 224, 195, 0.28);
+      stroke-width: 1.2;
+      fill: none;
+    }
+
+    .bump-phase-label {
+      fill: #9ec2ac;
+      font: 700 10px system-ui, sans-serif;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .bump-tick {
+      fill: #bfd5c7;
+      font: 12px system-ui, sans-serif;
+    }
+
+    .bump-line {
+      fill: none;
+      stroke-width: 1.25;
+      opacity: 0.24;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: opacity 0.16s ease, stroke-width 0.16s ease;
+      cursor: pointer;
+    }
+
+    .bump-line.selected {
+      opacity: 0.94;
+      stroke-width: 2.8;
+    }
+
+    .bump-line.chosen {
+      stroke: #ff8e72 !important;
+      stroke-width: 3.5;
+      opacity: 1;
+    }
+
+    .bump-line.hovered {
+      opacity: 1 !important;
+      stroke-width: 4 !important;
+    }
+
+    .bump-point {
+      stroke: #0b2219;
+      stroke-width: 1;
+      opacity: 0.45;
+      cursor: pointer;
+    }
+
+    .bump-point.selected {
+      opacity: 1;
+    }
+
+    .bump-point.chosen {
+      fill: #ff8e72 !important;
+      stroke-width: 1.8;
+      opacity: 1;
+    }
+
+    .bump-point.hovered {
+      opacity: 1 !important;
+    }
+
+    .bump-axis-label {
+      fill: #dcebe1;
+      font: 700 12px system-ui, sans-serif;
+    }
+
+    .bump-caption {
+      font-size: 12.5px !important;
+      margin-top: 10px !important;
+      color: var(--muted);
+    }
+
+    .axis-hover {
+      cursor: default;
+      outline: none;
+    }
+
+    .axis-hover:hover .bump-axis-label,
+    .axis-hover:focus .bump-axis-label {
+      fill: #ffb09b;
+      text-decoration: underline;
+    }
+
+    /* Tooltip */
+    .floating-tooltip {
+      position: fixed;
+      z-index: 1000;
+      max-width: min(340px, calc(100vw - 24px));
+      padding: 10px 12px;
+      border-radius: 3px;
+      border: 1px solid var(--line);
+      background: #0b2219;
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      font-size: 13px;
+      line-height: 1.45;
+      pointer-events: none;
+    }
+
+    .floating-tooltip strong {
+      display: block;
+      margin-bottom: 4px;
+      color: #c1e8cb;
+    }
+
+    .floating-tooltip[hidden] {
+      display: none;
+    }
+
+    /* Bar chart */
+    .state-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 22px 0 14px;
+    }
+
+    .state-controls label {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
+    }
+
+    .state-controls select, .table-filter-bar input, .table-filter-bar select {
+      font: inherit;
+      font-size: 13.5px;
+      color: var(--ink);
+      border: 1px solid rgba(182, 224, 195, 0.26);
+      background: var(--surface);
+      border-radius: 3px;
+      padding: 7px 12px;
+      max-width: 100%;
+    }
+
+    .table-filter-bar input::placeholder {
+      color: #a9c4b4;
+    }
+
+    .state-controls select option, .table-filter-bar select option {
+      background: #0b2219;
+      color: #f1f7f3;
+    }
+
+    .chart-axis, .chart-row {
+      display: grid;
+      grid-template-columns: 64px 1fr 68px;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .chart-axis {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .axis-ticks {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .chart-rows-area {
+      position: relative;
+      margin-top: 24px;
+    }
+
+    .chart-mean-line {
+      position: absolute;
+      top: -4px;
+      bottom: 0;
+      border-left: 2px dashed #ff9e85;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .chart-mean-tag {
+      position: absolute;
+      top: -22px;
+      transform: translateX(-50%);
+      background: #0b2219;
+      color: #ffb8a4;
+      border: 1px solid rgba(244, 146, 122, 0.4);
+      padding: 1px 7px;
+      border-radius: 2px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .chart-row {
+      min-height: 27px;
+      font-size: 13px;
+    }
+
+    .chart-label {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .chart-track {
+      height: 17px;
+      background: repeating-linear-gradient(to right, rgba(182, 224, 195, 0.16) 0, rgba(182, 224, 195, 0.16) 1px, transparent 1px, transparent 25%);
+      border-right: 1px solid rgba(182, 224, 195, 0.16);
+    }
+
+    .chart-bar {
+      display: block;
+      height: 100%;
+      background: #4ca373;
+      border-radius: 0 3px 3px 0;
+    }
+
+    .chart-row.acre {
+      color: #82e8ac;
+      font-weight: 800;
+    }
+
+    .chart-row.acre .chart-bar {
+      background: #7be0a3;
+    }
+
+    /* State Matrix */
+    .table-filter-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 22px 0 12px;
+    }
+
+    .table-filter-inputs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .state-table {
+      min-width: 1050px;
+    }
+
+    .state-table th, .state-table td {
+      padding: 11px 12px;
+      font-size: 13px;
+      white-space: nowrap;
+      text-align: right;
+    }
+
+    .state-table th:first-child, .state-table td:first-child {
+      text-align: left;
+      position: sticky;
+      left: 0;
+      background: var(--surface-solid);
+      z-index: 1;
+    }
+
+    .state-table thead th:first-child {
+      background: var(--surface-head);
+      z-index: 2;
+    }
+
+    .state-table th[data-sort-col] {
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .state-table th[data-sort-col]:hover {
+      background: #1d4f3c;
+    }
+
+    .state-table th.is-sorted {
+      background: #235e47;
+      color: #ffffff;
+    }
+
+    .state-table .acre-row td, .state-table .acre-row th {
+      background: #1b543d;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .legend {
+      margin-top: 24px;
+      padding: 22px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-top: 2px solid var(--accent-top);
+      border-radius: 3px;
+      font-size: 14px;
+    }
+
+    .legend-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px 24px;
+      margin-top: 12px;
+      color: var(--muted);
+    }
+
+    .legend b {
+      color: var(--green);
+    }
+
+    /* Methodology */
+    .formulas-gerais {
+      margin: 0 0 18px;
+    }
+
+    .formula-matematica {
+      font-weight: 700;
+      color: #b7eed0;
+      margin-bottom: 8px;
+      line-height: 1.45;
+    }
+
+    .formula-legenda {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .sentido-details {
+      display: inline-block;
+      position: relative;
+      vertical-align: middle;
+      text-transform: none;
+    }
+
+    .sentido-details summary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border: 1px solid #75a889;
+      border-radius: 50%;
+      background: #153c2d;
+      color: #e8f5ec;
+      font-size: 11px;
+      line-height: 1;
+      font-weight: 700;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .sentido-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .sentido-tooltip {
+      display: block;
+      position: absolute;
+      right: 0;
+      top: 100%;
+      z-index: 5;
+      width: 260px;
+      max-width: 70vw;
+      margin-top: 4px;
+      padding: 10px 12px;
+      background: #0b2219;
+      color: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      font-size: 13px;
+      line-height: 1.4;
+      font-weight: 400;
+      text-transform: none;
+    }
+
+    /* Footer */
+    .sources {
+      margin: 48px 0 28px;
+      padding: 24px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-top: 2px solid var(--line);
+      border-radius: 3px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .sources a {
+      color: var(--green);
+      overflow-wrap: anywhere;
+    }
+
+    .sources p {
+      margin: 7px 0;
+    }
+
+    .footline {
+      border-top: 1px solid var(--line);
+      padding-top: 18px;
+      margin-top: 20px;
+    }
+
+    @media (max-width: 760px) {
+      .wrap {
+        width: min(100% - 28px, 1150px);
+      }
+      .hero {
+        padding: 36px 0 32px;
+      }
+      .summary {
+        grid-template-columns: 1fr;
+        gap: 0;
+        margin-top: 4px;
+      }
+      .summary .card {
+        padding: 16px 20px;
+      }
+      .summary .card + .card {
+        border-left: 0;
+        border-top: 1px solid rgba(182, 224, 195, 0.14);
+      }
+      .card strong {
+        font-size: 1.6rem;
+      }
+      .priorities, .explain, .legend-grid {
+        grid-template-columns: 1fr;
+      }
+      section {
+        padding-top: 40px;
+      }
+      .chart-axis, .chart-row {
+        grid-template-columns: 48px 1fr 58px;
+        gap: 6px;
+      }
+      .chart-row {
+        font-size: 12px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    @media print {
+      .bg-slideshow, .view-tabs, .controls, .preset-bar, .state-picker, .state-controls, .table-filter-bar, .hero-photo-note {
+        display: none !important;
+      }
+      .hero {
+        background: #173c30 !important;
+        padding: 20px 0 40px;
+      }
+      .page-body {
+        background: #ffffff;
+      }
+      .summary {
+        top: 0;
+        margin: 16px 0;
+      }
+      section {
+        padding-top: 24px;
+      }
+      .table-wrap {
+        overflow: visible;
+      }
+      table {
+        min-width: 0;
+      }
+      th, td {
+        padding: 7px;
+        font-size: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-slideshow" id="bg-slideshow" aria-hidden="true">
+    <img class="bg-slide is-active" id="bg-slide-0" alt="" />
+    <img class="bg-slide" id="bg-slide-1" alt="" />
+    <img class="bg-slide" id="bg-slide-2" alt="" />
+    <img class="bg-slide" id="bg-slide-3" alt="" />
+  </div>
+
+  <main>
+    <header class="hero">
+      <div class="wrap">
+        <h1>Diagnóstico IDTRU-DL — Acre</h1>
+        <p>Indicadores de gestão das transferências da União: posição do Acre, comparação com as demais UF e pontos de atenção.</p>
+        <div class="hero-photo-note" id="hero-photo-note">Estrada da Variante · Antes</div>
+      </div>
+    </header>
+
+    <div class="page-body">
+      <div class="wrap">
+        <div class="summary">
+          <div class="card">
+            <div class="label">Índice geral informado</div>
+            <strong>3º lugar</strong>
+            <p>61,19 pontos na exportação fornecida</p>
+          </div>
+          <div class="card warn">
+            <div class="label">Abaixo da média das UF</div>
+            <strong>1 de 10</strong>
+            <p>Cláusula suspensiva</p>
+          </div>
+          <div class="card">
+            <div class="label">Acima da média das UF</div>
+            <strong>9 de 10</strong>
+            <p>Em nove indicadores</p>
+          </div>
+        </div>
+
+        <div aria-label="Escolher visualização" class="view-tabs" role="group">
+          <button aria-pressed="true" data-view="acre" type="button">Análise do Acre</button>
+          <button aria-pressed="false" data-view="states" type="button">Comparar todos os estados</button>
+          <button aria-pressed="false" data-view="realizado" type="button">Análise e metodologia</button>
+          <span class="tab-indicator no-anim" id="tab-indicator" aria-hidden="true"></span>
+        </div>
+
+        <div class="tab-panels" id="tab-panels">
+        <!-- TAB 1: ANÁLISE DO ACRE -->
+        <div class="tab-panel is-active" id="acre-view">
+          <section id="prioridades">
+            <h2 class="section-title">Cláusula suspensiva concentra a defasagem</h2>
+            <p class="intro">Na base disponível, EX02 é o único indicador abaixo da média das 27 UF. Os dados não explicam as causas do resultado.</p>
+
+            <div class="priorities">
+              <article class="priority">
+                <h3>EX02 · Instrumentos com cláusula suspensiva</h3>
+                <div class="metric">21º de 27 · Acre 0,2244 · Média 0,4584</div>
+                <p>Examine as pendências existentes na assinatura e confira a documentação e as condições exigidas antes de celebrar novos instrumentos.</p>
+              </article>
+
+              <article class="leaders-panel">
+                <h3>Indicadores mais bem colocados</h3>
+                <ul class="leaders-list">
+                  <li><b>PC02 · Objeto concluído e aprovado</b><span>3º · 0,9435</span></li>
+                  <li><b>EX07 · Desempenho de prazo</b><span>3º · 0,7143</span></li>
+                  <li><b>EX04 · Execução no prazo</b><span>3º · 0,5212</span></li>
+                  <li><b>EX06 · Desempenho de custos</b><span>4º · 0,7670</span></li>
+                </ul>
+              </article>
+            </div>
+          </section>
+
+          <section id="comparativo-visual">
+            <div class="panel chart-panel">
+              <div class="dumbbell-head">
+                <div>
+                  <h3>Nota do Acre frente à média das UF</h3>
+                  <p style="margin:0;color:var(--muted);font-size:14px;">Distância entre a média das 27 UF e a nota do Acre na escala de 0 a 1.</p>
+                </div>
+                <div class="controls" role="group" aria-label="Ordenar comparativo">
+                  <button type="button" data-db-sort="rank" aria-pressed="true">Pior → Melhor</button>
+                  <button type="button" data-db-sort="code" aria-pressed="false">Por código</button>
+                </div>
+              </div>
+
+              <div class="dumbbell-legend">
+                <span><i class="lg-dot" style="background:#7ce0a5;"></i> Acre (acima da média)</span>
+                <span><i class="lg-dot" style="background:#ff9e85;"></i> Acre (abaixo da média)</span>
+                <span><i class="lg-diamond"></i> Média das 27 UF</span>
+                <span><i class="lg-tick"></i> Melhor UF (1,0000)</span>
+              </div>
+
+              <div class="dumbbell-scroll">
+                <svg id="dumbbell-svg" viewBox="0 0 980 420" role="img" aria-label="Gráfico comparando a nota do Acre com a média das 27 UF nos dez indicadores"></svg>
+              </div>
+            </div>
+          </section>
+
+          <section id="ranking">
+            <div class="rank-head">
+              <div>
+                <h2 class="section-title">Desempenho por indicador</h2>
+                <p class="intro">Indicadores ordenados da pior para a melhor posição do Acre. Empates recebem a mesma posição. As sugestões não indicam causas comprovadas.</p>
+              </div>
+              <div aria-label="Filtrar indicadores" class="controls" role="group">
+                <button aria-pressed="true" data-filter="all" type="button">Todos</button>
+                <button aria-pressed="false" data-filter="bad" type="button">Abaixo da média</button>
+                <button aria-pressed="false" data-filter="good" type="button">Acima da média</button>
+              </div>
+            </div>
+
+            <div class="panel table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Indicador</th>
+                    <th scope="col">Acre / 27</th>
+                    <th scope="col">Nota Acre</th>
+                    <th scope="col">Média UF</th>
+                    <th scope="col">Diferença</th>
+                    <th scope="col">Leitura</th>
+                  </tr>
+                </thead>
+                <tbody id="acre-ranking-body"></tbody>
+              </table>
+            </div>
+            <p class="table-note">A média é simples e inclui o Acre. As notas são apresentadas de 0 a 1; em todas elas, quanto maior, melhor.</p>
+          </section>
+
+          <section id="metodo">
+            <h2 class="section-title">Como interpretar os dados</h2>
+            <div class="explain">
+              <article class="panel">
+                <h3>Nota não é medida original</h3>
+                <p>As notas são normalizadas e ajustadas para que valores maiores indiquem melhor desempenho. No EX05, por exemplo, a nota 0,4505 não significa 0,4505 aditivo por instrumento. Nas medidas originais de EX02, EX03 e EX05, valores menores são melhores.</p>
+              </article>
+              <article class="panel">
+                <h3>Como o índice é calculado</h3>
+                <p>Segundo o manual, o IDTRU-DL é a média simples das notas válidas multiplicada por 100. Indicadores sem dados são excluídos; nota zero é válida. A metodologia traz regras e limites específicos para cada indicador.</p>
+              </article>
+            </div>
+          </section>
+
+          <section>
+            <div class="notice">
+              <h3>Como o índice foi conciliado</h3>
+              <p>Após inverter as colunas EX02, EX03 e EX05, a média das dez notas multiplicada por 100 reproduz os 61,19 pontos informados para o Acre. O mesmo cálculo reproduz os índices das 27 UF, com diferenças apenas de arredondamento.</p>
+              <p>A exportação não informa a data de referência nem os dados brutos necessários para apurar quantidades de aditivos ou dias de suspensiva.</p>
+            </div>
+          </section>
+        </div>
+
+        <!-- TAB 2: COMPARAR TODOS OS ESTADOS -->
+        <div class="tab-panel" id="states-view" hidden>
+          <section class="states-section">
+            <h2 class="section-title">Comparação entre as 27 UF</h2>
+            <p class="intro">A linha do Acre está destacada. Escolha um indicador para ordenar os estados da maior para a menor nota; a classificação considera os valores completos da exportação.</p>
+
+            <div aria-labelledby="bump-title" class="panel bump-panel">
+              <h3 id="bump-title">Posição por indicador</h3>
+              <p>Compare a classificação das 27 UF em cada indicador. Use os atalhos ou selecione manualmente os estados para destacar suas linhas.</p>
+
+              <div class="preset-bar" role="group" aria-label="Atalhos de seleção">
+                <button type="button" data-preset="ac">Somente Acre</button>
+                <button type="button" data-preset="podium">Pódio (PI, RO, AC)</button>
+                <button type="button" data-preset="norte">Região Norte</button>
+                <button type="button" data-preset="all">Selecionar todas</button>
+                <button type="button" data-preset="none">Limpar seleção</button>
+              </div>
+
+              <details class="state-picker">
+                <summary id="state-picker-summary">Selecionar unidades da Federação (1 selecionada)</summary>
+                <div class="state-picker-body">
+                  <div aria-label="Unidades da Federação para comparação" class="state-checks" id="bump-checks"></div>
+                </div>
+              </details>
+
+              <div aria-live="polite" class="selected-legend" id="bump-selection-key"></div>
+
+              <div class="bump-scroll">
+                <svg aria-labelledby="bump-title bump-description" id="bump-chart" role="img" viewBox="0 0 1120 715">
+                  <desc id="bump-description">Gráfico de colunas de posição e linhas que compara a colocação das 27 unidades federativas nos dez indicadores do ciclo de transferências. Primeiro lugar fica no alto.</desc>
+                </svg>
+              </div>
+              <p class="bump-caption">Cada coluna vertical representa um indicador do ciclo (Atos Preparatórios, Execução e Prestação de Contas — não anos). As barras de fundo sobem até a posição da UF de referência (Acre por padrão; verde quando acima da média nacional, coral quando abaixo), e o traço pontilhado indica a linha de corte da média nacional. Passe o cursor sobre as siglas abaixo para ler cada indicador.</p>
+            </div>
+
+            <div class="state-controls">
+              <label for="sort-indicator">Ordenar por</label>
+              <select id="sort-indicator">
+                <option value="0">IDTRU-DL — Índice geral</option>
+                <option value="1">AP01 — Sucesso das propostas</option>
+                <option value="2">EX01 — Aplicativo Fiscalização</option>
+                <option value="3">EX02 — Cláusula suspensiva</option>
+                <option value="4">EX03 — Tempo em suspensiva</option>
+                <option value="5">EX04 — Execução no prazo</option>
+                <option value="6">EX05 — Aditivos por instrumento</option>
+                <option value="7">EX06 — Desempenho de custos</option>
+                <option value="8">EX07 — Desempenho de prazo</option>
+                <option value="9">PC01 — Contas sem ressalvas</option>
+                <option value="10">PC02 — Objeto concluído e aprovado</option>
+              </select>
+            </div>
+
+            <div aria-labelledby="chart-title" class="panel chart-panel">
+              <h3 id="chart-title">Posição das unidades da Federação</h3>
+              <p aria-live="polite" id="chart-summary"></p>
+              <div aria-hidden="true" class="chart-axis">
+                <span>UF</span>
+                <div class="axis-ticks" id="chart-ticks"></div>
+                <span>Nota</span>
+              </div>
+              <div class="chart-rows-area" id="chart-rows-area">
+                <div aria-label="Classificação por unidade da Federação" id="chart-rows" role="list"></div>
+              </div>
+              <p class="table-note">Eixo vertical: classificação e UF. Linha tracejada: média das 27 UF. O Acre aparece em verde escuro.</p>
+            </div>
+
+            <div class="table-filter-bar">
+              <div class="table-filter-inputs">
+                <input type="search" id="state-search" placeholder="Filtrar UF (ex: AC, Acre)..." aria-label="Filtrar estados por sigla ou nome" />
+                <select id="region-filter" aria-label="Filtrar por região">
+                  <option value="all">Todas as regiões</option>
+                  <option value="Norte">Norte</option>
+                  <option value="Nordeste">Nordeste</option>
+                  <option value="Centro-Oeste">Centro-Oeste</option>
+                  <option value="Sudeste">Sudeste</option>
+                  <option value="Sul">Sul</option>
+                </select>
+              </div>
+              <span class="table-note" style="margin:0;">Clique nos cabeçalhos para ordenar</span>
+            </div>
+
+            <div class="panel table-wrap">
+              <table class="state-table">
+                <thead>
+                  <tr>
+                    <th scope="col" data-sort-col="uf">UF</th>
+                    <th scope="col" data-sort-col="0" class="is-sorted" title="Índice geral">IDTRU-DL ▼</th>
+                    <th scope="col" data-sort-col="1" title="Sucesso das propostas">AP01</th>
+                    <th scope="col" data-sort-col="2" title="Aplicativo Fiscalização">EX01</th>
+                    <th scope="col" data-sort-col="3" title="Cláusula suspensiva">EX02</th>
+                    <th scope="col" data-sort-col="4" title="Tempo em suspensiva">EX03</th>
+                    <th scope="col" data-sort-col="5" title="Execução no prazo">EX04</th>
+                    <th scope="col" data-sort-col="6" title="Aditivos por instrumento">EX05</th>
+                    <th scope="col" data-sort-col="7" title="Desempenho de custos">EX06</th>
+                    <th scope="col" data-sort-col="8" title="Desempenho de prazo">EX07</th>
+                    <th scope="col" data-sort-col="9" title="Contas sem ressalvas">PC01</th>
+                    <th scope="col" data-sort-col="10" title="Objeto concluído e aprovado">PC02</th>
+                  </tr>
+                </thead>
+                <tbody id="state-table-body"></tbody>
+              </table>
+            </div>
+            <p class="table-note">IDTRU-DL: escala de 0 a 100. Indicadores AP, EX e PC: notas de 0 a 1, em que maior é melhor. EX02, EX03 e EX05 foram invertidos para o cálculo. Valores arredondados; data de referência não informada.</p>
+
+            <div class="legend">
+              <strong>Legenda dos indicadores</strong>
+              <div class="legend-grid">
+                <span><b>AP01</b> Sucesso das propostas</span>
+                <span><b>EX01</b> Aplicativo Fiscalização</span>
+                <span><b>EX02</b> Cláusula suspensiva</span>
+                <span><b>EX03</b> Tempo em suspensiva</span>
+                <span><b>EX04</b> Execução no prazo</span>
+                <span><b>EX05</b> Aditivos por instrumento</span>
+                <span><b>EX06</b> Desempenho de custos</span>
+                <span><b>EX07</b> Desempenho de prazo</span>
+                <span><b>PC01</b> Contas sem ressalvas</span>
+                <span><b>PC02</b> Objeto concluído e aprovado</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- TAB 3: ANÁLISE E METODOLOGIA -->
+        <div class="tab-panel" id="realizado-view" hidden>
+          <section>
+            <h2 class="section-title">Análise e metodologia</h2>
+            <p class="intro">Esta análise usa o manual metodológico e a planilha disponível para comparar o Acre com as 27 unidades da Federação. A tabela mostra as notas, posições, médias e ações sugeridas.</p>
+            <div class="notice">
+              <h3>Como interpretar os resultados</h3>
+              <p>O manual não define notas mínimas para classificar o desempenho como bom ou ruim. As ações sugeridas não identificam, por si só, as causas dos resultados.</p>
+              <p>A exportação não informa a data de referência. Depois de ajustar o sentido de EX02, EX03 e EX05, a média das dez notas reproduz o índice de 61,19 pontos do Acre.</p>
+            </div>
+          </section>
+
+          <section aria-labelledby="metodo-estados-titulo">
+            <h2 class="section-title" id="metodo-estados-titulo">Como o índice é calculado para os estados</h2>
+            <div class="explain">
+              <article class="panel">
+                <h3>Conjunto de instrumentos do estado</h3>
+                <p>O cálculo estadual considera o conjunto de propostas e instrumentos relacionados ao ente. O índice do estado não é a média dos índices de suas secretarias e entidades: os indicadores são recalculados para o conjunto estadual. Em regra, os dados abrangem os cinco anos anteriores à extração, conforme o evento considerado em cada indicador.</p>
+              </article>
+              <article class="panel">
+                <h3>Da medida original ao índice</h3>
+                <p>As medidas são normalizadas entre 0 e 1 e ajustadas para que uma nota maior indique melhor desempenho. O IDTRU-DL é a média simples das notas válidas multiplicada por 100. Indicadores sem dados são excluídos; zero é válido. Para divulgar o índice do recebedor, o manual exige pelo menos sete indicadores válidos.</p>
+              </article>
+            </div>
+            <p class="table-note">As notas nas tabelas anteriores são normalizadas: elas não representam diretamente percentuais, dias ou quantidades de aditivos.</p>
+          </section>
+
+          <section aria-labelledby="prioridades-detalhes-titulo">
+            <h2 class="section-title" id="prioridades-detalhes-titulo">Distância até a média das UF</h2>
+            <div class="priorities">
+              <article class="priority">
+                <h3>EX02 · Instrumentos com cláusula suspensiva</h3>
+                <div class="metric">Acre: 0,2244 · Média: 0,4584 · 21º lugar</div>
+                <p>A nota está 0,2339 ponto abaixo da média. Examine as pendências na assinatura e a documentação exigida para os instrumentos.</p>
+              </article>
+            </div>
+            <p class="table-note">A diferença usa os valores completos e foi arredondada. Como a média inclui o Acre, ela muda quando a nota do estado muda; as demais UF e a normalização também podem mudar nas próximas apurações.</p>
+          </section>
+
+          <section aria-labelledby="formulas-titulo">
+            <h2 class="section-title" id="formulas-titulo">Os 11 indicadores e suas fórmulas</h2>
+            <p class="intro">As fórmulas resumem as medidas originais. Os critérios e períodos de cada indicador estão no manual. Os exemplos são fictícios: não representam dados do Acre nem notas normalizadas. Nas notas normalizadas, quanto maior o valor, melhor o desempenho.</p>
+
+            <div class="explain formulas-gerais">
+              <article class="panel">
+                <h3>Normalização e sentido</h3>
+                <p><strong>X = (x − x<sub>mín</sub>) ÷ (x<sub>máx</sub> − x<sub>mín</sub>)</strong></p>
+                <p>x é a medida do recebedor; x<sub>mín</sub> e x<sub>máx</sub> são os limites usados na normalização. Para medidas em que maior é melhor, D = X. Para medidas em que menor é melhor, D = 1 − X.</p>
+              </article>
+              <article class="panel">
+                <h3>Índice geral</h3>
+                <p><strong>IDTRU-DL = 100 × (D₁ + D₂ + … + Dₙ) ÷ n</strong></p>
+                <p>D é a nota normalizada e ajustada de cada indicador; n é a quantidade de indicadores válidos. Para divulgar o índice do recebedor, o manual exige pelo menos sete indicadores válidos.</p>
+              </article>
+            </div>
+
+            <div class="notice" style="margin-bottom:20px;">
+              <h3>O que significa “sentido desejado”?</h3>
+              <p><strong>Maior:</strong> na medida original, um valor maior representa melhor resultado, como maior proporção de propostas aprovadas. <strong>Menor:</strong> um valor menor representa melhor resultado, como menos dias em cláusula suspensiva ou menos aditivos por instrumento.</p>
+              <p>Para calcular o índice, o manual normaliza as medidas e transforma os indicadores de sentido menor em notas cujo valor maior é melhor: <strong>D = 1 − X</strong>, em que X é o valor normalizado. Para os indicadores de sentido maior, D = X. Na exportação analisada, EX02, EX03 e EX05 foram invertidos dessa forma; o cálculo reproduziu os índices das 27 UF. Não se deve subtrair de 1 diretamente dias, quantidades ou percentuais brutos.</p>
+            </div>
+
+            <div class="panel table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Indicador</th>
+                    <th scope="col">Cálculo da medida original</th>
+                    <th scope="col">
+                      Sentido desejado da medida original
+                      <details class="sentido-details">
+                        <summary aria-label="Mostrar ou ocultar explicação do sentido desejado">i</summary>
+                        <span class="sentido-tooltip">Indica se a medida original melhora quando aumenta ou diminui. Na nota usada no índice, valores maiores indicam melhor desempenho.</span>
+                      </details>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>AP01 · Sucesso das propostas<small class="formula-explanation">Mostra quantas propostas analisadas foram aprovadas pela União.</small><small class="formula-example"><b>Exemplo:</b> Se 8 de 10 propostas analisadas forem aprovadas, a medida original será 80%.</small></td>
+                    <td><div class="formula-matematica">AP01 = propostas ou planos de trabalho aprovados ÷ propostas ou planos de trabalho analisados</div>Propostas ou planos de trabalho aprovados ÷ propostas ou planos analisados.</td>
+                    <td>Maior</td>
+                  </tr>
+                  <tr>
+                    <td>EX01 · Uso do aplicativo Fiscalização<small class="formula-explanation">Mede a presença de registros no aplicativo entre os instrumentos que atendem aos critérios do manual. O uso é identificado por fotos georreferenciadas.</small><small class="formula-example"><b>Exemplo:</b> Se 6 de 10 instrumentos elegíveis tiverem registros válidos, a medida original será 60%.</small></td>
+                    <td><div class="formula-matematica">EX01 = instrumentos que utilizam o aplicativo Fiscalização ÷ instrumentos vigentes elegíveis</div>Instrumentos elegíveis que utilizam o aplicativo ÷ instrumentos elegíveis no universo definido pelo manual.</td>
+                    <td>Maior</td>
+                  </tr>
+                  <tr>
+                    <td>EX02 · Cláusula suspensiva<small class="formula-explanation">Mostra a proporção de instrumentos assinados com pendências que precisam ser resolvidas para iniciar a execução com recursos federais.</small><small class="formula-example"><b>Exemplo:</b> Se 2 de 10 instrumentos assinados tiverem cláusula suspensiva, a medida original será 20%. Reduzir essa proporção melhora o indicador.</small></td>
+                    <td><div class="formula-matematica">EX02 = instrumentos assinados com cláusula suspensiva ÷ instrumentos assinados</div>Instrumentos assinados com cláusula suspensiva ÷ instrumentos assinados.</td>
+                    <td>Menor</td>
+                  </tr>
+                  <tr>
+                    <td>EX03 · Tempo em cláusula suspensiva<small class="formula-explanation">Mede quanto tempo, em média, os instrumentos permanecem com essas pendências. A contagem inclui instrumentos ainda em suspensiva e é limitada a 730 dias por instrumento.</small><small class="formula-example"><b>Exemplo:</b> Se dois instrumentos acumularem 60 e 120 dias, a média considerada será 90 dias. Menos dias indicam melhora.</small></td>
+                    <td><div class="formula-matematica">EX03 = soma dos dias em cláusula suspensiva ÷ instrumentos assinados com cláusula suspensiva</div>Soma dos dias em cláusula suspensiva ÷ instrumentos assinados com cláusula suspensiva. O tempo considerado por instrumento é limitado a 730 dias.</td>
+                    <td>Menor</td>
+                  </tr>
+                  <tr>
+                    <td>EX04 · Execução no prazo<small class="formula-explanation">Mostra a parcela dos instrumentos finalizados sem ampliar a vigência inicialmente planejada.</small><small class="formula-example"><b>Exemplo:</b> Se 7 de 10 instrumentos finalizados não tiverem aditivo de vigência, a medida original será 70%.</small></td>
+                    <td><div class="formula-matematica">EX04 = instrumentos finalizados no prazo planejado, sem aditivo de vigência ÷ instrumentos com execução finalizada</div>Instrumentos finalizados no prazo planejado, sem aditivo de vigência ÷ instrumentos com execução finalizada.</td>
+                    <td>Maior</td>
+                  </tr>
+                  <tr>
+                    <td>EX05 · Aditivos por instrumento<small class="formula-explanation">Mostra a quantidade média de termos aditivos nos instrumentos com execução finalizada; inclui aditivos de diferentes tipos.</small><small class="formula-example"><b>Exemplo:</b> Se 10 instrumentos reunirem 15 aditivos, a média será 1,5 aditivo por instrumento. Menor média indica melhora.</small></td>
+                    <td><div class="formula-matematica">EX05 = total de termos aditivos ÷ instrumentos com execução finalizada</div>Total de termos aditivos ÷ instrumentos com execução finalizada. O manual estabelece quatro aditivos médios ou mais como pontuação negativa máxima.</td>
+                    <td>Menor</td>
+                  </tr>
+                  <tr>
+                    <td>EX06 · Desempenho de custos<small class="formula-explanation">Avalia se o objeto foi cumprido e como o custo efetivo se compara ao valor planejado, atribuindo uma nota a cada instrumento elegível.</small><small class="formula-example"><b>Exemplo:</b> Se dois instrumentos receberem notas 0,50 e 1, a média das notas será 0,75. Veja os critérios na seção abaixo.</small></td>
+                    <td><div class="formula-matematica">DCm = (DC₁ + DC₂ + … + DCₙ) ÷ n</div><small class="formula-legenda">DCᵢ é a nota de custo do instrumento i; n é o número de instrumentos elegíveis.</small>Média das notas de custo dos instrumentos elegíveis, conforme o cumprimento do objeto e a relação entre o valor planejado e o custo real.</td>
+                    <td>Maior</td>
+                  </tr>
+                  <tr>
+                    <td>EX07 · Desempenho de prazo<small class="formula-explanation">Relaciona o prazo planejado ao prazo executado, considerando também se o objeto foi cumprido.</small><small class="formula-example"><b>Exemplo:</b> Se o prazo planejado for 100 dias e o executado 125 dias, a razão será 0,80 para um instrumento com objeto parcial ou integralmente cumprido.</small></td>
+                    <td><div class="formula-matematica">DPm = (DP₁ + DP₂ + … + DPₙ) ÷ n</div><small class="formula-legenda">DPᵢ é a nota de prazo do instrumento i; n é o número de instrumentos elegíveis.</small>Média das notas de prazo dos instrumentos elegíveis, conforme o cumprimento do objeto e a relação entre prazo planejado e prazo executado.</td>
+                    <td>Maior</td>
+                  </tr>
+                  <tr>
+                    <td>PC01 · Contas sem ressalvas<small class="formula-explanation">Mostra a parcela dos instrumentos com prestação de contas finalizada que tiveram as contas aprovadas sem ressalvas.</small><small class="formula-example"><b>Exemplo:</b> Se 8 de 10 prestações finalizadas forem aprovadas sem ressalvas, a medida original será 80%.</small></td>
+                    <td><div class="formula-matematica">PC01 = instrumentos com contas aprovadas sem ressalvas ÷ instrumentos com prestação de contas finalizada</div>Instrumentos com contas aprovadas sem ressalvas ÷ instrumentos com prestação de contas finalizada.</td>
+                    <td>Maior</td>
+                  </tr>
+                  <tr>
+                    <td>PC02 · Objeto concluído e contas aprovadas<small class="formula-explanation">Mede a parcela dos instrumentos com contas finalizadas que reúne aprovação das contas e conclusão integral do objeto.</small><small class="formula-example"><b>Exemplo:</b> Se 7 de 10 instrumentos com contas finalizadas atenderem às duas condições, a medida original será 70%.</small></td>
+                    <td><div class="formula-matematica">PC02 = instrumentos com contas aprovadas e objeto concluído integralmente ÷ instrumentos com prestação de contas finalizada</div>Instrumentos com contas aprovadas e objeto concluído integralmente ÷ instrumentos com prestação de contas finalizada.</td>
+                    <td>Maior</td>
+                  </tr>
+                  <tr>
+                    <td>PC03 · Tomada de contas especial<small class="formula-explanation">Mostra a proporção de instrumentos executados com tomada de contas especial iniciada. O manual informa que o indicador estava temporariamente suspenso.</small><small class="formula-example"><b>Exemplo:</b> Se 1 de 10 instrumentos executados estiver nessa situação, a medida original será 10%; menor proporção é melhor.</small></td>
+                    <td><div class="formula-matematica">PC03 = instrumentos em tomada de contas especial iniciada ÷ instrumentos executados</div>Instrumentos em tomada de contas especial iniciada ÷ instrumentos executados.</td>
+                    <td>Menor</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="table-note">O PC03 é previsto no manual, que informa suspensão temporária até a integração com o e-TCE. A base do projeto não traz nota, média ou posição para esse indicador; a situação vigente deve ser confirmada no painel oficial.</p>
+          </section>
+
+          <section aria-labelledby="custos-prazos-titulo">
+            <h2 class="section-title" id="custos-prazos-titulo">Como são atribuídas as notas de custos e prazo</h2>
+            <div class="explain">
+              <article class="panel">
+                <h3>EX06 · Custos</h3>
+                <p>Para cada instrumento elegível, o objeto não cumprido recebe nota 0; parcialmente cumprido, 0,25. Se cumprido integralmente, a nota é 0,50 quando o custo real supera o planejado, 0,75 quando é igual e 1 quando é menor. A nota do recebedor é a média das notas dos instrumentos elegíveis.</p>
+                <p><strong>DCm = Σ DCᵢ ÷ n.</strong> Se o objeto foi cumprido integralmente, a razão usada para definir DCᵢ é valor planejado ÷ custo real. A nota é atribuída por faixas, conforme as regras acima; não é simplesmente a média dessas razões.</p>
+              </article>
+              <article class="panel">
+                <h3>EX07 · Prazo</h3>
+                <p>O instrumento cujo objeto não foi cumprido recebe nota 0. Se o objeto foi cumprido parcial ou integralmente, calcula-se prazo planejado ÷ prazo executado, conforme as regras do manual. A nota do recebedor é a média das notas dos instrumentos elegíveis, limitada a 1.</p>
+                <p><strong>DPm = Σ DPᵢ ÷ n.</strong> Para objeto cumprido parcial ou integralmente, DPᵢ = prazo planejado ÷ prazo executado. Para objeto não cumprido, DPᵢ = 0. Se DPm ultrapassar 1, é limitado a 1.</p>
+              </article>
+            </div>
+          </section>
+        </div>
+        </div><!-- /.tab-panels -->
+
+        <footer class="sources">
+          <strong>Fontes e critérios</strong>
+          <p>Dados: planilha estadual fornecida pelo usuário, com 27 UF e dez indicadores. Data de referência não informada.</p>
+          <p>Metodologia: <a href="Manual%20Metodol%C3%B3gico%20do%20c%C3%A1lculo%20do%20IDTRU-DL.pdf">Manual Metodológico do IDTRU-DL, versão 2.0 (cópia local)</a> · <a href="https://www.gov.br/transferegov/pt-br/ferramentas-gestao/paineis-gerenciais/arquivos/manual-metodologico-idtru-dl-v2.0/@@display-file/file" target="_blank" rel="noopener">Versão oficial online</a>.</p>
+          <p>Fotografias de fundo: Ascom / Deracre, Pedro Devani / Secom e Luy Andriel / Deracre.</p>
+          <p>Análise da exportação recebida · Para consultar o manual sem internet, mantenha este HTML e o PDF na mesma pasta. A data de referência deve ser confirmada no painel oficial.</p>
+          <p class="footline">© 2026 Governo do Estado do Acre · Secretaria de Estado de Planejamento do Acre - Departamento de Estudos e Planejamento Orçamentário - DEPPO/SEPLAN</p>
+          <p>Coordenação: Denyscley Oliveira Bandeira (Departamento de Estudos e Planejamento Orçamentário); Equipe Técnica: Ícaro Lebre Gundim (Economista), Luísa Nascimento Ribeiro (Economista), Roseneide Mendonça de Sena Caldera (Especialista Executiva – Administração), Vinicius Carneiro de Farias (Economista).</p>
+        </footer>
+      </div>
+    </div>
+  </main>
+
+  <div class="floating-tooltip" id="floating-tooltip" role="tooltip" hidden></div>
+
+  <script>
+    const STATE_DATA = __STATE_DATA_JSON__;
+    const IMAGES = __IMAGES_JSON__;
+
+    const UF_META = {
+      AC: { name: 'Acre', region: 'Norte' },
+      AL: { name: 'Alagoas', region: 'Nordeste' },
+      AM: { name: 'Amazonas', region: 'Norte' },
+      AP: { name: 'Amapá', region: 'Norte' },
+      BA: { name: 'Bahia', region: 'Nordeste' },
+      CE: { name: 'Ceará', region: 'Nordeste' },
+      DF: { name: 'Distrito Federal', region: 'Centro-Oeste' },
+      ES: { name: 'Espírito Santo', region: 'Sudeste' },
+      GO: { name: 'Goiás', region: 'Centro-Oeste' },
+      MA: { name: 'Maranhão', region: 'Nordeste' },
+      MG: { name: 'Minas Gerais', region: 'Sudeste' },
+      MS: { name: 'Mato Grosso do Sul', region: 'Centro-Oeste' },
+      MT: { name: 'Mato Grosso', region: 'Centro-Oeste' },
+      PA: { name: 'Pará', region: 'Norte' },
+      PB: { name: 'Paraíba', region: 'Nordeste' },
+      PE: { name: 'Pernambuco', region: 'Nordeste' },
+      PI: { name: 'Piauí', region: 'Nordeste' },
+      PR: { name: 'Paraná', region: 'Sul' },
+      RJ: { name: 'Rio de Janeiro', region: 'Sudeste' },
+      RN: { name: 'Rio Grande do Norte', region: 'Nordeste' },
+      RO: { name: 'Rondônia', region: 'Norte' },
+      RR: { name: 'Roraima', region: 'Norte' },
+      RS: { name: 'Rio Grande do Sul', region: 'Sul' },
+      SC: { name: 'Santa Catarina', region: 'Sul' },
+      SE: { name: 'Sergipe', region: 'Nordeste' },
+      SP: { name: 'São Paulo', region: 'Sudeste' },
+      TO: { name: 'Tocantins', region: 'Norte' }
+    };
+
+    const INDICATORS = [
+      { idx: 1, code: 'AP01', title: 'Sucesso das propostas', subtitle: 'Propostas aprovadas entre as analisadas', desc: 'Proporção de propostas aprovadas entre as analisadas. Maior aprovação melhora a nota.', action: 'Revisar as propostas não aprovadas e suas pendências.' },
+      { idx: 2, code: 'EX01', title: 'Uso do aplicativo Fiscalização', subtitle: 'Registros de acompanhamento', desc: 'Proporção de instrumentos elegíveis que utilizam o aplicativo Fiscalização. Maior utilização melhora a nota.', action: 'Identificar instrumentos sem registros e orientar as equipes no uso do aplicativo.' },
+      { idx: 3, code: 'EX02', title: 'Cláusula suspensiva', subtitle: 'Instrumentos assinados com pendências', desc: 'Proporção de instrumentos assinados com cláusula suspensiva. Na medida original, quanto menor, melhor.', action: 'Conferir a documentação e as condições exigidas antes da assinatura dos instrumentos.' },
+      { idx: 4, code: 'EX03', title: 'Tempo em suspensiva', subtitle: 'Prazo para resolver pendências', desc: 'Tempo médio de atendimento das exigências de cláusulas suspensivas. Na medida original, quanto menos dias, melhor.', action: 'Acompanhar pendências, responsáveis e prazos para atender às cláusulas.' },
+      { idx: 5, code: 'EX04', title: 'Execução no prazo', subtitle: 'Conclusão no prazo planejado', desc: 'Proporção de instrumentos finalizados no prazo planejado e sem aditivo de vigência. Quanto maior, melhor.', action: 'Acompanhar o cronograma e agir diante de atrasos.' },
+      { idx: 6, code: 'EX05', title: 'Aditivos por instrumento', subtitle: 'Planejamento e termos aditivos', desc: 'Quantidade média de termos aditivos por instrumento finalizado. Na medida original, quanto menor, melhor.', action: 'Examinar os motivos dos aditivos e revisar escopo, custos e prazos.' },
+      { idx: 7, code: 'EX06', title: 'Desempenho de custos', subtitle: 'Custo e cumprimento do objeto', desc: 'Desempenho médio de custo dos instrumentos, considerando o cumprimento do objeto e os custos planejados e executados.', action: 'Comparar custos previstos e realizados e examinar desvios.' },
+      { idx: 8, code: 'EX07', title: 'Desempenho de prazo', subtitle: 'Prazo e cumprimento do objeto', desc: 'Desempenho médio de prazo dos instrumentos, considerando o cumprimento do objeto e os prazos planejados e executados.', action: 'Comparar prazos previstos e executados e verificar a entrega do objeto.' },
+      { idx: 9, code: 'PC01', title: 'Contas sem ressalvas', subtitle: 'Conformidade da prestação de contas', desc: 'Proporção de prestações de contas finalizadas e aprovadas sem ressalvas. Quanto maior, melhor.', action: 'Revisar documentos e registros antes da prestação de contas.' },
+      { idx: 10, code: 'PC02', title: 'Objeto concluído e aprovado', subtitle: 'Entrega do objeto e aprovação das contas', desc: 'Proporção de instrumentos com prestação de contas aprovada e objeto concluído integralmente. Quanto maior, melhor.', action: 'Verificar a conclusão do objeto e reunir documentos para a prestação de contas.' }
+    ];
+
+    const UFS = Object.keys(STATE_DATA).sort();
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const tooltip = document.getElementById('floating-tooltip');
+    const svgNS = 'http://www.w3.org/2000/svg';
+
+    function fmtNum(val, digits = 4) {
+      return val.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    }
+
+    function fmtSigned(val, digits = 4) {
+      const sign = val > 0 ? '+' : val < 0 ? '−' : '';
+      return sign + Math.abs(val).toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    }
+
+    function svgEl(tag, attrs, text) {
+      const el = document.createElementNS(svgNS, tag);
+      Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+      if (text !== undefined) el.textContent = text;
+      return el;
+    }
+
+    function showTooltip(target, titleText, bodyLines) {
+      tooltip.replaceChildren();
+      const strong = document.createElement('strong');
+      strong.textContent = titleText;
+      tooltip.appendChild(strong);
+      bodyLines.forEach((line, idx) => {
+        if (idx > 0) tooltip.appendChild(document.createElement('br'));
+        tooltip.appendChild(document.createTextNode(line));
+      });
+      tooltip.hidden = false;
+      const rect = target.getBoundingClientRect();
+      const box = tooltip.getBoundingClientRect();
+      const left = Math.max(12, Math.min(window.innerWidth - box.width - 12, rect.left + rect.width / 2 - box.width / 2));
+      const above = rect.top - box.height - 10;
+      tooltip.style.left = left + 'px';
+      tooltip.style.top = (above >= 12 ? above : Math.min(window.innerHeight - box.height - 12, rect.bottom + 10)) + 'px';
+    }
+
+    function hideTooltip() {
+      tooltip.hidden = true;
+    }
+
+    window.addEventListener('scroll', hideTooltip, { passive: true });
+    window.addEventListener('resize', hideTooltip);
+
+    document.addEventListener('click', event => {
+      const panel = document.querySelector('.sentido-details');
+      if (panel?.open && !panel.contains(event.target)) panel.open = false;
+    });
+
+    /* Automatic Background Slideshow */
+    const BG_SLIDES = [
+      { key: 'variante_antes', label: 'Estrada da Variante · Antes' },
+      { key: 'variante_depois', label: 'Estrada da Variante · Depois' },
+      { key: 'deracre_antes', label: 'Trecho rodoviário · Antes' },
+      { key: 'deracre_depois', label: 'Trecho rodoviário · Depois' }
+    ];
+
+    const bgEls = BG_SLIDES.map((s, idx) => {
+      const img = document.getElementById(`bg-slide-${idx}`);
+      img.src = IMAGES[s.key];
+      return img;
+    });
+    const photoNoteEl = document.getElementById('hero-photo-note');
+    let bgIndex = 0;
+
+    function setActiveBgSlide(idx) {
+      bgIndex = idx % BG_SLIDES.length;
+      bgEls.forEach((el, i) => el.classList.toggle('is-active', i === bgIndex));
+      photoNoteEl.textContent = BG_SLIDES[bgIndex].label;
+    }
+
+    let bgTimer = null;
+    function startBgSlideshow() {
+      if (reducedMotion.matches || bgTimer) return;
+      bgTimer = setInterval(() => {
+        if (!document.hidden) setActiveBgSlide(bgIndex + 1);
+      }, 4500);
+    }
+
+    function stopBgSlideshow() {
+      if (bgTimer) {
+        clearInterval(bgTimer);
+        bgTimer = null;
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopBgSlideshow();
+      else startBgSlideshow();
+    });
+
+    setActiveBgSlide(0);
+    startBgSlideshow();
+
+    /* Typewriter Effect (zero layout shift) */
+    const twSelector = '.hero h1, .hero p, .section-title, .intro, .priority h3, .priority p, .leaders-panel h3, .notice h3, .notice p, .explain h3';
+    const twElements = [...document.querySelectorAll(twSelector)].filter(el => el.children.length === 0 && el.textContent.trim().length > 0);
+    const twTimers = new WeakMap();
+
+    twElements.forEach(el => {
+      el.setAttribute('data-tw', '');
+      el.dataset.twText = el.textContent;
+    });
+
+    function finishTypewriter(el) {
+      const state = twTimers.get(el);
+      if (state) {
+        clearTimeout(state.timerId);
+        twTimers.delete(el);
+      }
+      if (el.dataset.twText !== undefined) {
+        el.textContent = el.dataset.twText;
+      }
+      el.classList.remove('is-typing');
+      el.dataset.twDone = '1';
+    }
+
+    function runTypewriter(el, delay = 0) {
+      const fullText = el.dataset.twText;
+      if (!fullText) return;
+      if (reducedMotion.matches) {
+        finishTypewriter(el);
+        return;
+      }
+      const prev = twTimers.get(el);
+      if (prev) clearTimeout(prev.timerId);
+
+      const isHeading = /^H[1-3]$/.test(el.tagName);
+      const totalMs = isHeading
+        ? Math.min(720, Math.max(320, fullText.length * 22))
+        : Math.min(950, Math.max(420, fullText.length * 9));
+      const stepMs = Math.max(12, Math.round(totalMs / Math.max(1, fullText.length)));
+      const charsPerTick = Math.max(1, Math.ceil((fullText.length * stepMs) / totalMs));
+
+      const ghost = document.createElement('span');
+      ghost.className = 'tw-ghost';
+      ghost.setAttribute('aria-hidden', 'true');
+      ghost.textContent = fullText;
+
+      const live = document.createElement('span');
+      live.className = 'tw-live';
+
+      const textNode = document.createTextNode('');
+      const caret = document.createElement('span');
+      caret.className = 'tw-caret';
+      caret.setAttribute('aria-hidden', 'true');
+      live.append(textNode, caret);
+
+      el.replaceChildren(ghost, live);
+      el.classList.add('is-typing');
+      el.dataset.twDone = '0';
+
+      let pos = 0;
+      const tick = () => {
+        pos = Math.min(fullText.length, pos + charsPerTick);
+        textNode.textContent = fullText.slice(0, pos);
+        if (pos < fullText.length) {
+          const timerId = setTimeout(tick, stepMs);
+          twTimers.set(el, { timerId });
+        } else {
+          const timerId = setTimeout(() => finishTypewriter(el), 220);
+          twTimers.set(el, { timerId });
+        }
+      };
+
+      const startTimer = setTimeout(tick, delay);
+      twTimers.set(el, { timerId: startTimer });
+    }
+
+    function resetContainerTypewriters(container) {
+      if (!container) return;
+      container.querySelectorAll('[data-tw]').forEach(el => {
+        const state = twTimers.get(el);
+        if (state) {
+          clearTimeout(state.timerId);
+          twTimers.delete(el);
+        }
+        delete el.dataset.twDone;
+        el.classList.remove('is-typing');
+        if (el.dataset.twText !== undefined) {
+          el.textContent = el.dataset.twText;
+        }
+      });
+    }
+
+    function triggerVisibleTypewriters(container, baseDelay = 0) {
+      if (!container) return;
+      let idx = 0;
+      container.querySelectorAll('[data-tw]').forEach(el => {
+        if (el.dataset.twDone === '1') return;
+        const rect = el.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+        if (rect.top < window.innerHeight * 0.96 && rect.bottom > 0) {
+          runTypewriter(el, baseDelay + Math.min(idx * 90, 270));
+          idx++;
+        }
+      });
+    }
+
+    let twObserver = null;
+    if ('IntersectionObserver' in window) {
+      twObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          const el = entry.target;
+          const parentPanel = el.closest('.tab-panel');
+          if (parentPanel && (parentPanel.hidden || parentPanel.classList.contains('is-leaving'))) return;
+          if (el.dataset.twDone === '1' || twTimers.has(el)) return;
+          runTypewriter(el, 0);
+        });
+      }, { threshold: 0.15 });
+      twElements.forEach(el => twObserver.observe(el));
+    }
+
+    // Trigger Hero writings right away on load
+    triggerVisibleTypewriters(document.querySelector('.hero'), 40);
+    triggerVisibleTypewriters(document.getElementById('acre-view'), 140);
+
+    /* View Tabs (smooth crossfade without blink) */
+    const tabButtons = [...document.querySelectorAll('[data-view]')];
+    const tabIndicator = document.getElementById('tab-indicator');
+    const panelsStage = document.getElementById('tab-panels');
+    const allPanels = ['acre', 'states', 'realizado'].map(v => document.getElementById(v + '-view'));
+    let activeViewId = 'acre';
+    let tabTransitionTimer = null;
+
+    function syncTabIndicator(button, animate = true) {
+      if (!button || !tabIndicator) return;
+      tabIndicator.classList.toggle('no-anim', !animate || reducedMotion.matches);
+      if (!animate || reducedMotion.matches) {
+        tabIndicator.style.width = `${button.offsetWidth}px`;
+        tabIndicator.style.transform = `translateX(${button.offsetLeft}px)`;
+        void tabIndicator.offsetWidth;
+        tabIndicator.classList.remove('no-anim');
+        return;
+      }
+      requestAnimationFrame(() => {
+        tabIndicator.style.width = `${button.offsetWidth}px`;
+        tabIndicator.style.transform = `translateX(${button.offsetLeft}px)`;
+      });
+    }
+
+    function activateView(targetId, { animate = true, scroll = true } = {}) {
+      const button = tabButtons.find(b => b.dataset.view === targetId);
+      const shown = document.getElementById(targetId + '-view');
+      if (!button || !shown) return;
+      if (targetId === activeViewId && !shown.hidden) return;
+
+      const prevPanel = document.getElementById(activeViewId + '-view');
+      activeViewId = targetId;
+
+      if (tabTransitionTimer) {
+        clearTimeout(tabTransitionTimer);
+        tabTransitionTimer = null;
+      }
+
+      // Clean up any leftover panels other than prevPanel and shown
+      allPanels.forEach(panel => {
+        if (panel !== prevPanel && panel !== shown) {
+          panel.hidden = true;
+          panel.classList.remove('is-active', 'is-leaving', 'is-leaving-fade', 'is-preparing');
+        }
+      });
+
+      tabButtons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+      syncTabIndicator(button, animate);
+      try { sessionStorage.setItem('idtru-active-view', targetId); } catch (_) {}
+
+      const canAnimate = animate && !reducedMotion.matches && prevPanel && prevPanel !== shown && !prevPanel.hidden;
+
+      if (!canAnimate) {
+        if (prevPanel && prevPanel !== shown) {
+          prevPanel.hidden = true;
+          prevPanel.classList.remove('is-active', 'is-leaving', 'is-leaving-fade', 'is-preparing');
+        }
+        shown.classList.remove('is-leaving', 'is-leaving-fade', 'is-preparing');
+        shown.hidden = false;
+        shown.classList.add('is-active');
+        panelsStage.style.height = '';
+        if (targetId === 'states' && typeof renderBarChart === 'function') {
+          requestAnimationFrame(renderBarChart);
+        }
+        resetContainerTypewriters(shown);
+        if (animate && !reducedMotion.matches) {
+          requestAnimationFrame(() => triggerVisibleTypewriters(shown, 60));
+        } else {
+          shown.querySelectorAll('[data-tw]').forEach(finishTypewriter);
+        }
+        return;
+      }
+
+      // Lock container height before swapping to prevent layout jump / flicker
+      const startHeight = panelsStage.getBoundingClientRect().height;
+      panelsStage.style.height = `${startHeight}px`;
+
+      // Keep outgoing panel visible in overlay while incoming panel prepares at opacity: 0
+      prevPanel.classList.remove('is-active', 'is-leaving-fade', 'is-preparing');
+      prevPanel.classList.add('is-leaving');
+
+      shown.classList.remove('is-leaving', 'is-leaving-fade', 'is-active');
+      shown.classList.add('is-preparing');
+      shown.hidden = false;
+
+      resetContainerTypewriters(shown);
+
+      if (targetId === 'states' && typeof renderBarChart === 'function') {
+        renderBarChart();
+      }
+
+      const targetHeight = shown.offsetHeight;
+
+      requestAnimationFrame(() => {
+        prevPanel.classList.add('is-leaving-fade');
+        shown.classList.remove('is-preparing');
+        shown.classList.add('is-active');
+        panelsStage.style.height = `${targetHeight}px`;
+        triggerVisibleTypewriters(shown, 80);
+      });
+
+      if (scroll) {
+        const anchorY = Math.round(document.querySelector('.summary').getBoundingClientRect().bottom + window.scrollY + 20);
+        if (window.scrollY > anchorY) {
+          window.scrollTo({ top: anchorY, left: 0, behavior: 'smooth' });
+        }
+      }
+
+      tabTransitionTimer = setTimeout(() => {
+        prevPanel.hidden = true;
+        prevPanel.classList.remove('is-leaving', 'is-leaving-fade');
+        panelsStage.style.height = '';
+        tabTransitionTimer = null;
+      }, 310);
+    }
+
+    tabButtons.forEach(button => {
+      button.addEventListener('click', () => activateView(button.dataset.view, { animate: true, scroll: true }));
+    });
+
+    syncTabIndicator(document.querySelector('[data-view][aria-pressed="true"]'), false);
+    window.addEventListener('resize', () => {
+      syncTabIndicator(document.querySelector('[data-view][aria-pressed="true"]'), false);
+    });
+
+    /* Indicator Stats for Acre */
+    const acreStats = INDICATORS.map(ind => {
+      const vals = UFS.map(uf => STATE_DATA[uf][ind.idx]);
+      const acVal = STATE_DATA.AC[ind.idx];
+      const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+      const maxVal = Math.max(...vals);
+      const rank = 1 + vals.filter(v => v > acVal).length;
+      const diff = acVal - mean;
+      return { ...ind, acVal, mean, maxVal, rank, diff, isGood: diff >= 0 };
+    });
+
+    /* TAB 1: Acre Ranking Table */
+    const acreBody = document.getElementById('acre-ranking-body');
+    let activeFilter = 'all';
+
+    function renderAcreTable() {
+      const sorted = [...acreStats].sort((a, b) => b.rank - a.rank || a.code.localeCompare(b.code));
+      acreBody.replaceChildren();
+      sorted.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.dataset.group = item.isGood ? 'good' : 'bad';
+        if (activeFilter !== 'all' && tr.dataset.group !== activeFilter) tr.classList.add('hide');
+
+        const tdName = document.createElement('td');
+        tdName.textContent = `${item.code} · ${item.title}`;
+        const sub = document.createElement('small');
+        sub.textContent = item.subtitle;
+        const act = document.createElement('small');
+        act.className = 'action';
+        const b = document.createElement('b');
+        b.textContent = 'Ação sugerida: ';
+        act.append(b, document.createTextNode(item.action));
+        tdName.append(sub, act);
+
+        const tdRank = document.createElement('td');
+        tdRank.className = 'place' + (item.isGood ? '' : ' bad');
+        tdRank.textContent = `${item.rank}º`;
+
+        const tdAc = document.createElement('td');
+        tdAc.textContent = fmtNum(item.acVal);
+
+        const tdMean = document.createElement('td');
+        tdMean.textContent = fmtNum(item.mean);
+
+        const tdDiff = document.createElement('td');
+        tdDiff.className = item.isGood ? 'diff-pos' : 'diff-neg';
+        tdDiff.textContent = fmtSigned(item.diff);
+
+        const tdStatus = document.createElement('td');
+        const badge = document.createElement('span');
+        badge.className = 'status ' + (item.isGood ? 'good' : 'bad');
+        badge.textContent = item.isGood ? 'Acima da média' : 'Abaixo da média';
+        tdStatus.appendChild(badge);
+
+        tr.append(tdName, tdRank, tdAc, tdMean, tdDiff, tdStatus);
+        acreBody.appendChild(tr);
+      });
+    }
+
+    document.querySelectorAll('[data-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.filter;
+        document.querySelectorAll('[data-filter]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+        renderAcreTable();
+      });
+    });
+
+    renderAcreTable();
+
+    /* TAB 1: Dumbbell SVG */
+    const dbSvg = document.getElementById('dumbbell-svg');
+    let dbSort = 'rank';
+
+    function renderDumbbell() {
+      dbSvg.replaceChildren();
+      const ordered = [...acreStats].sort((a, b) => {
+        if (dbSort === 'code') return a.code.localeCompare(b.code);
+        return b.rank - a.rank || a.code.localeCompare(b.code);
+      });
+
+      const left = 250;
+      const right = 845;
+      const top = 34;
+      const rowH = 35;
+      const width = right - left;
+      const height = top + ordered.length * rowH + 26;
+      dbSvg.setAttribute('viewBox', `0 0 980 ${height}`);
+
+      [0, 0.25, 0.5, 0.75, 1].forEach(tick => {
+        const x = left + tick * width;
+        dbSvg.appendChild(svgEl('line', { x1: x, y1: top - 8, x2: x, y2: height - 20, stroke: 'rgba(182, 224, 195, 0.16)', 'stroke-width': 1 }));
+        dbSvg.appendChild(svgEl('text', {
+          x, y: top - 14, 'text-anchor': 'middle', fill: '#bfd5c7',
+          style: 'font: 700 12px system-ui, sans-serif;'
+        }, tick.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })));
+      });
+
+      ordered.forEach((item, idx) => {
+        const y = top + idx * rowH + 17;
+        const xAc = left + item.acVal * width;
+        const xMean = left + item.mean * width;
+        const xMax = left + item.maxVal * width;
+        const color = item.isGood ? '#7ce0a5' : '#ff9e85';
+
+        const g = svgEl('g', {
+          class: 'db-row',
+          tabindex: '0',
+          role: 'img',
+          'aria-label': `${item.code} ${item.title}: Acre ${fmtNum(item.acVal)}, ${item.rank}º de 27, média ${fmtNum(item.mean)}`
+        });
+
+        g.appendChild(svgEl('rect', { x: 4, y: y - 15, width: 972, height: 30, rx: 2, class: 'db-row-bg' }));
+
+        g.appendChild(svgEl('text', {
+          x: left - 12, y: y + 4, 'text-anchor': 'end', fill: item.isGood ? '#eef6f0' : '#ffb09b',
+          style: 'font: 700 13px system-ui, sans-serif;'
+        }, `${item.code} · ${item.title}`));
+
+        g.appendChild(svgEl('line', { x1: left, y1: y, x2: right, y2: y, stroke: 'rgba(182, 224, 195, 0.18)', 'stroke-width': 4, 'stroke-linecap': 'round' }));
+        g.appendChild(svgEl('line', { x1: xMax, y1: y - 8, x2: xMax, y2: y + 8, stroke: '#b7e6c5', 'stroke-width': 2.5, opacity: 0.6 }));
+        g.appendChild(svgEl('line', {
+          x1: Math.min(xAc, xMean), y1: y, x2: Math.max(xAc, xMean), y2: y,
+          stroke: color, 'stroke-width': 4.5, 'stroke-linecap': 'round', opacity: 0.45
+        }));
+        g.appendChild(svgEl('polygon', {
+          points: `${xMean},${y - 6} ${xMean + 6},${y} ${xMean},${y + 6} ${xMean - 6},${y}`,
+          fill: '#0b2219', stroke: '#d4e6da', 'stroke-width': 2
+        }));
+        g.appendChild(svgEl('circle', { cx: xAc, cy: y, r: 6.5, fill: color, stroke: '#0b2219', 'stroke-width': 2 }));
+        g.appendChild(svgEl('text', {
+          x: right + 14, y: y + 4, fill: color,
+          style: 'font: 700 12.5px system-ui, sans-serif;'
+        }, `${item.rank}º (${fmtSigned(item.diff, 2)})`));
+
+        const showInfo = () => showTooltip(g, `${item.code} · ${item.title}`, [
+          `Posição do Acre: ${item.rank}º de 27 UF`,
+          `Nota Acre: ${fmtNum(item.acVal)} · Média UF: ${fmtNum(item.mean)}`,
+          `Diferença vs média: ${fmtSigned(item.diff)}`,
+          `Ação: ${item.action}`
+        ]);
+        g.addEventListener('pointerenter', showInfo);
+        g.addEventListener('pointerleave', hideTooltip);
+        g.addEventListener('focus', showInfo);
+        g.addEventListener('blur', hideTooltip);
+
+        dbSvg.appendChild(g);
+      });
+    }
+
+    document.querySelectorAll('[data-db-sort]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        dbSort = btn.dataset.dbSort;
+        document.querySelectorAll('[data-db-sort]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+        renderDumbbell();
+      });
+    });
+
+    renderDumbbell();
+
+    /* TAB 2: Bump Chart */
+    const bumpSvg = document.getElementById('bump-chart');
+    const bumpChecks = document.getElementById('bump-checks');
+    const pickerSummary = document.getElementById('state-picker-summary');
+    const bumpLegend = document.getElementById('bump-selection-key');
+
+    const bumpData = UFS.map(uf => ({ uf, values: STATE_DATA[uf] }));
+    const bumpNames = INDICATORS.map(i => i.code);
+    const bumpFull = INDICATORS.map(i => i.title);
+
+    function stateColor(uf) {
+      if (uf === 'AC') return '#ff8e72';
+      const idx = UFS.indexOf(uf);
+      return `hsl(${(idx * 137.508 + 195) % 360} 70% 62%)`;
+    }
+
+    const selectedUFs = new Set(['AC']);
+
+    UFS.forEach(uf => {
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      const dot = document.createElement('span');
+      input.type = 'checkbox';
+      input.value = uf;
+      input.checked = selectedUFs.has(uf);
+      input.addEventListener('change', () => {
+        if (input.checked) selectedUFs.add(uf);
+        else selectedUFs.delete(uf);
+        renderBump();
+      });
+      dot.className = 'state-dot';
+      dot.style.background = stateColor(uf);
+      label.append(input, dot, document.createTextNode(uf));
+      bumpChecks.appendChild(label);
+    });
+
+    function applyPreset(preset) {
+      selectedUFs.clear();
+      if (preset === 'ac') selectedUFs.add('AC');
+      else if (preset === 'podium') ['PI', 'RO', 'AC'].forEach(u => selectedUFs.add(u));
+      else if (preset === 'norte') UFS.filter(u => UF_META[u].region === 'Norte').forEach(u => selectedUFs.add(u));
+      else if (preset === 'all') UFS.forEach(u => selectedUFs.add(u));
+
+      bumpChecks.querySelectorAll('input').forEach(inp => {
+        inp.checked = selectedUFs.has(inp.value);
+      });
+      renderBump();
+    }
+
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+    });
+
+    function highlightBumpState(uf, on) {
+      bumpSvg.querySelectorAll(`[data-uf="${uf}"]`).forEach(el => el.classList.toggle('hovered', on));
+    }
+
+    function renderBump() {
+      bumpSvg.replaceChildren();
+      const columns = svgEl('g', { 'data-layer': 'columns' });
+      const grid = svgEl('g', { 'data-layer': 'grid' });
+      const phases = svgEl('g', { 'data-layer': 'phases' });
+      const lines = svgEl('g', { 'data-layer': 'lines' });
+      const points = svgEl('g', { 'data-layer': 'points' });
+      bumpSvg.append(columns, grid, phases, lines, points);
+
+      const left = 96, right = 1054, top = 64, bottom = 642;
+      const dx = (right - left) / 9;
+      const dy = (bottom - top) / 26;
+      const colWidth = 58;
+      const halfCol = colWidth / 2;
+
+      const phaseGroups = [
+        { start: 0, end: 0, label: 'Atos Preparatórios', anchor: 'start' },
+        { start: 1, end: 7, label: 'Execução', anchor: 'middle' },
+        { start: 8, end: 9, label: 'Prestação de Contas', anchor: 'middle' }
+      ];
+
+      phaseGroups.forEach(pg => {
+        const x1 = left + pg.start * dx - halfCol;
+        const x2 = left + pg.end * dx + halfCol;
+        const textX = pg.anchor === 'start' ? x1 : (x1 + x2) / 2;
+        phases.appendChild(svgEl('text', {
+          x: textX, y: 20, 'text-anchor': pg.anchor, class: 'bump-phase-label'
+        }, pg.label));
+        phases.appendChild(svgEl('path', {
+          d: `M ${x1},33 L ${x1},28 L ${x2},28 L ${x2},33`,
+          class: 'bump-phase-bar'
+        }));
+      });
+
+      for (let rank = 1; rank <= 27; rank++) {
+        const y = top + (rank - 1) * dy;
+        grid.appendChild(svgEl('line', {
+          x1: left - halfCol, y1: y, x2: right + halfCol, y2: y, class: 'bump-grid'
+        }));
+        if (rank === 1 || rank === 27 || rank % 5 === 0) {
+          grid.appendChild(svgEl('text', {
+            x: left - halfCol - 12, y: y + 4, 'text-anchor': 'end', class: 'bump-tick'
+          }, `${rank}º`));
+        }
+      }
+
+      const refUf = selectedUFs.has('AC')
+        ? 'AC'
+        : selectedUFs.size === 1
+          ? [...selectedUFs][0]
+          : null;
+
+      INDICATORS.forEach((ind, i) => {
+        const x = left + i * dx;
+        const colX = x - halfCol;
+        const vals = bumpData.map(d => d.values[ind.idx]);
+        const meanVal = vals.reduce((a, b) => a + b, 0) / vals.length;
+        const aboveCount = vals.filter(v => v >= meanVal).length;
+        const meanLineY = top + (aboveCount - 0.5) * dy;
+
+        columns.appendChild(svgEl('rect', {
+          x: colX, y: top - 8, width: colWidth, height: (bottom - top) + 16,
+          rx: 5, class: 'bump-col-rail'
+        }));
+
+        if (refUf) {
+          const refVal = STATE_DATA[refUf][ind.idx];
+          const refRank = 1 + vals.filter(v => v > refVal).length;
+          const refY = top + (refRank - 1) * dy;
+          const isWarn = refVal < meanVal;
+          const warnCls = isWarn ? ' is-warn' : '';
+
+          columns.appendChild(svgEl('rect', {
+            x: colX + 3,
+            y: refY,
+            width: colWidth - 6,
+            height: Math.max(6, (bottom + 6) - refY),
+            rx: 3,
+            class: 'bump-col-fill' + warnCls
+          }));
+          columns.appendChild(svgEl('line', {
+            x1: colX + 3, y1: refY, x2: colX + colWidth - 3, y2: refY,
+            class: 'bump-col-cap' + warnCls
+          }));
+          columns.appendChild(svgEl('text', {
+            x, y: 49, 'text-anchor': 'middle',
+            class: 'bump-col-rank' + warnCls
+          }, `${refRank}º`));
+        }
+
+        columns.appendChild(svgEl('line', {
+          x1: colX + 5, y1: meanLineY, x2: colX + colWidth - 5, y2: meanLineY,
+          class: 'bump-col-mean'
+        }));
+
+        const g = svgEl('g', {
+          class: 'axis-hover',
+          tabindex: '0',
+          role: 'img',
+          'aria-label': `${ind.code} — ${ind.title}. ${ind.desc}`
+        });
+        g.appendChild(svgEl('rect', { x: x - 45, y: bottom + 10, width: 90, height: 32, fill: 'transparent' }));
+        g.appendChild(svgEl('text', { x, y: bottom + 34, 'text-anchor': 'middle', class: 'bump-axis-label' }, ind.code));
+
+        const showAxis = () => showTooltip(g, `${ind.code} — ${ind.title}`, [ind.desc]);
+        g.addEventListener('pointerenter', showAxis);
+        g.addEventListener('pointerleave', hideTooltip);
+        g.addEventListener('focus', showAxis);
+        g.addEventListener('blur', hideTooltip);
+        grid.appendChild(g);
+      });
+
+      const count = selectedUFs.size;
+      pickerSummary.textContent = `Selecionar unidades da Federação (${count} ${count === 1 ? 'selecionada' : 'selecionadas'})`;
+
+      bumpLegend.replaceChildren();
+      if (count === 0) {
+        bumpLegend.textContent = 'Nenhuma UF destacada. Selecione estados acima para comparar.';
+      } else {
+        [...selectedUFs].sort().forEach(uf => {
+          const item = document.createElement('span');
+          const dot = document.createElement('i');
+          dot.className = 'state-dot';
+          dot.style.background = stateColor(uf);
+          item.append(dot, document.createTextNode(uf));
+          bumpLegend.appendChild(item);
+        });
+      }
+
+      const ordered = [
+        ...bumpData.filter(d => !selectedUFs.has(d.uf)),
+        ...bumpData.filter(d => selectedUFs.has(d.uf))
+      ];
+
+      ordered.forEach(item => {
+        const selected = selectedUFs.has(item.uf);
+        const isAcre = item.uf === 'AC' && selected;
+        const color = stateColor(item.uf);
+
+        const coords = item.values.slice(1).map((v, i) => {
+          const rank = 1 + bumpData.filter(o => o.values[i + 1] > v).length;
+          return { x: left + i * dx, y: top + (rank - 1) * dy, rank, value: v };
+        });
+
+        const curve = coords.slice(1).reduce((d, c, i) => {
+          const prev = coords[i];
+          const offset = (c.x - prev.x) * 0.45;
+          return d + ` C ${prev.x + offset},${prev.y} ${c.x - offset},${c.y} ${c.x},${c.y}`;
+        }, `M ${coords[0].x},${coords[0].y}`);
+
+        const lineClass = 'bump-line' + (isAcre ? ' chosen' : selected ? ' selected' : '');
+        const path = svgEl('path', { d: curve, stroke: color, class: lineClass, 'data-uf': item.uf });
+        path.addEventListener('pointerenter', () => highlightBumpState(item.uf, true));
+        path.addEventListener('pointerleave', () => { highlightBumpState(item.uf, false); hideTooltip(); });
+        lines.appendChild(path);
+
+        coords.forEach((pt, i) => {
+          const ptClass = 'bump-point' + (isAcre ? ' chosen' : selected ? ' selected' : '');
+          const circle = svgEl('circle', {
+            cx: pt.x, cy: pt.y,
+            r: isAcre || selected ? 4.4 : 2.8,
+            fill: color,
+            class: ptClass,
+            'data-uf': item.uf,
+            tabindex: isAcre || selected ? '0' : '-1'
+          });
+          const showPt = () => {
+            highlightBumpState(item.uf, true);
+            showTooltip(circle, `${item.uf} · ${UF_META[item.uf].name}`, [
+              `${bumpNames[i]} — ${bumpFull[i]}`,
+              `Posição: ${pt.rank}º de 27 UF`,
+              `Nota: ${fmtNum(pt.value)}`
+            ]);
+          };
+          const hidePt = () => {
+            highlightBumpState(item.uf, false);
+            hideTooltip();
+          };
+          circle.addEventListener('pointerenter', showPt);
+          circle.addEventListener('pointerleave', hidePt);
+          circle.addEventListener('focus', showPt);
+          circle.addEventListener('blur', hidePt);
+          points.appendChild(circle);
+        });
+      });
+    }
+
+    renderBump();
+
+    /* TAB 2: Bar Chart + Mean Line */
+    const sorter = document.getElementById('sort-indicator');
+    const chartRows = document.getElementById('chart-rows');
+    const chartRowsArea = document.getElementById('chart-rows-area');
+    const chartTicks = document.getElementById('chart-ticks');
+    const chartSummary = document.getElementById('chart-summary');
+
+    function renderBarChart() {
+      const idx = Number(sorter.value);
+      const maxScale = idx === 0 ? 100 : 1;
+      const digits = idx === 0 ? 2 : 4;
+
+      const sorted = [...UFS].sort((a, b) => STATE_DATA[b][idx] - STATE_DATA[a][idx] || a.localeCompare(b));
+      const vals = sorted.map(uf => STATE_DATA[uf][idx]);
+      const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+
+      chartRows.replaceChildren();
+      chartRowsArea.querySelectorAll('.chart-mean-line').forEach(el => el.remove());
+
+      sorted.forEach(uf => {
+        const val = STATE_DATA[uf][idx];
+        const rank = 1 + vals.filter(v => v > val).length;
+        const line = document.createElement('div');
+        line.className = 'chart-row' + (uf === 'AC' ? ' acre' : '');
+        line.setAttribute('role', 'listitem');
+        line.setAttribute('aria-label', `${rank}º lugar, ${uf}, nota ${fmtNum(val, digits)}`);
+
+        const label = document.createElement('span');
+        label.className = 'chart-label';
+        label.textContent = `${rank}º ${uf}`;
+
+        const track = document.createElement('div');
+        track.className = 'chart-track';
+        track.setAttribute('aria-hidden', 'true');
+        const bar = document.createElement('span');
+        bar.className = 'chart-bar';
+        bar.style.width = `${Math.max(0, Math.min(100, val / maxScale * 100))}%`;
+        track.appendChild(bar);
+
+        const text = document.createElement('span');
+        text.className = 'chart-value';
+        text.textContent = fmtNum(val, digits);
+
+        line.append(label, track, text);
+        chartRows.appendChild(line);
+      });
+
+      const firstTrack = chartRows.querySelector('.chart-track');
+      if (firstTrack) {
+        requestAnimationFrame(() => {
+          const areaRect = chartRowsArea.getBoundingClientRect();
+          const trackRect = firstTrack.getBoundingClientRect();
+          if (trackRect.width > 0) {
+            const meanX = (trackRect.left - areaRect.left) + (mean / maxScale) * trackRect.width;
+            const refLine = document.createElement('div');
+            refLine.className = 'chart-mean-line';
+            refLine.style.left = `${meanX}px`;
+            const tag = document.createElement('span');
+            tag.className = 'chart-mean-tag';
+            tag.textContent = `Média: ${fmtNum(mean, digits)}`;
+            refLine.appendChild(tag);
+            chartRowsArea.appendChild(refLine);
+          }
+        });
+      }
+
+      chartTicks.innerHTML = (idx === 0 ? ['0', '25', '50', '75', '100'] : ['0', '0,25', '0,50', '0,75', '1,00'])
+        .map(t => `<span>${t}</span>`).join('');
+
+      const acVal = STATE_DATA.AC[idx];
+      const acRank = 1 + vals.filter(v => v > acVal).length;
+      chartSummary.textContent = `${sorter.options[sorter.selectedIndex].text} · Acre: ${acRank}º de 27, nota ${fmtNum(acVal, digits)}.`;
+    }
+
+    sorter.addEventListener('change', renderBarChart);
+    window.addEventListener('resize', () => {
+      if (!document.getElementById('states-view').hidden) renderBarChart();
+    });
+
+    /* TAB 2: State Table */
+    const stateTableBody = document.getElementById('state-table-body');
+    const stateSearchInput = document.getElementById('state-search');
+    const regionFilterSelect = document.getElementById('region-filter');
+
+    let tableSortCol = '0';
+    let tableSortDesc = true;
+
+    function renderStateTable() {
+      const q = stateSearchInput.value.trim().toLowerCase();
+      const region = regionFilterSelect.value;
+
+      const filtered = UFS.filter(uf => {
+        const meta = UF_META[uf];
+        const matchText = !q || uf.toLowerCase().includes(q) || meta.name.toLowerCase().includes(q);
+        const matchReg = region === 'all' || meta.region === region;
+        return matchText && matchReg;
+      });
+
+      filtered.sort((a, b) => {
+        if (tableSortCol === 'uf') return tableSortDesc ? b.localeCompare(a) : a.localeCompare(b);
+        const idx = Number(tableSortCol);
+        const diff = STATE_DATA[a][idx] - STATE_DATA[b][idx];
+        return (tableSortDesc ? -diff : diff) || a.localeCompare(b);
+      });
+
+      stateTableBody.replaceChildren();
+      filtered.forEach(uf => {
+        const vals = STATE_DATA[uf];
+        const tr = document.createElement('tr');
+        if (uf === 'AC') tr.className = 'acre-row';
+
+        const th = document.createElement('th');
+        th.scope = 'row';
+        th.textContent = uf;
+        tr.appendChild(th);
+
+        vals.forEach((v, i) => {
+          const td = document.createElement('td');
+          td.textContent = fmtNum(v, i === 0 ? 2 : 4);
+          tr.appendChild(td);
+        });
+
+        stateTableBody.appendChild(tr);
+      });
+
+      document.querySelectorAll('.state-table th[data-sort-col]').forEach(th => {
+        const col = th.dataset.sortCol;
+        const baseLabel = col === 'uf' ? 'UF' : col === '0' ? 'IDTRU-DL' : INDICATORS[Number(col) - 1].code;
+        const active = col === tableSortCol;
+        th.classList.toggle('is-sorted', active);
+        th.textContent = active ? `${baseLabel} ${tableSortDesc ? '▼' : '▲'}` : baseLabel;
+      });
+    }
+
+    document.querySelectorAll('.state-table th[data-sort-col]').forEach(th => {
+      th.addEventListener('click', () => {
+        const col = th.dataset.sortCol;
+        if (tableSortCol === col) tableSortDesc = !tableSortDesc;
+        else {
+          tableSortCol = col;
+          tableSortDesc = col !== 'uf';
+        }
+        renderStateTable();
+      });
+    });
+
+    stateSearchInput.addEventListener('input', renderStateTable);
+    regionFilterSelect.addEventListener('change', renderStateTable);
+
+    renderBarChart();
+    renderStateTable();
+
+    const navEntry = performance.getEntriesByType('navigation')[0];
+    const isReload = navEntry?.type === 'reload';
+    if (isReload) {
+      let savedView = null;
+      try { savedView = sessionStorage.getItem('idtru-active-view'); } catch (_) {}
+      if (['acre', 'states', 'realizado'].includes(savedView)) {
+        activateView(savedView, { animate: false, scroll: false });
+      }
+    }
+  </script>
+</body>
+</html>
